@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 1. Global Safety Net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+    
+    // Phase 3: Primitive Definitions
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    
+    function incoming() { 
+      return request.resource.data; 
+    }
+    
+    function existing() { 
+      return resource.data; 
+    }
+    
+    function isSignedIn() { 
+      return request.auth != null; 
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    // 2. Validation Blueprints (The "Anti-Update-Gap")
+    function isValidSavedTrack(data) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'mode', 'selectedSoundscapeId', 'musicVolume']) &&
+             isValidId(data.id) &&
+             isValidId(data.userId) &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 100 &&
+             data.mode is string && (data.mode == 'paragraph' || data.mode == 'dialogue') &&
+             data.selectedSoundscapeId is string && data.selectedSoundscapeId.size() <= 50 &&
+             data.musicVolume is number && data.musicVolume >= 0.0 && data.musicVolume <= 1.0 &&
+             (!data.keys().hasAny(['selectedVoice']) || (data.selectedVoice is string && data.selectedVoice.size() <= 50)) &&
+             (!data.keys().hasAny(['selectedEmotion']) || (data.selectedEmotion is string && (data.selectedEmotion == 'happy' || data.selectedEmotion == 'sad' || data.selectedEmotion == 'angry' || data.selectedEmotion == 'missing'))) &&
+             (!data.keys().hasAny(['speed']) || (data.speed is number)) &&
+             (!data.keys().hasAny(['pitch']) || (data.pitch is number)) &&
+             (!data.keys().hasAny(['paragraphText']) || (data.paragraphText is string && data.paragraphText.size() <= 5000)) &&
+             (!data.keys().hasAny(['paragraphPauseMs']) || (data.paragraphPauseMs is number)) &&
+             (!data.keys().hasAny(['studioPreset']) || (data.studioPreset is string && data.studioPreset.size() <= 50)) &&
+             (!data.keys().hasAny(['dialogueTopic']) || (data.dialogueTopic is string && data.dialogueTopic.size() <= 200)) &&
+             (!data.keys().hasAny(['dialogueSpeakers']) || (data.dialogueSpeakers is list && data.dialogueSpeakers.size() <= 10)) &&
+             (!data.keys().hasAny(['dialogueLines']) || (data.dialogueLines is list && data.dialogueLines.size() <= 50));
+    }
+    
+    match /saved_tracks/{trackId} {
+      allow get: if isSignedIn() && isOwner(existing().userId);
+      
+      // 8. Secure List Queries: Evaluation of resource data to prevent query scraping
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() && 
+                       isValidId(trackId) && 
+                       trackId == incoming().id &&
+                       incoming().createdAt == request.time &&
+                       incoming().updatedAt == request.time &&
+                       isValidSavedTrack(incoming());
+                       
+      // 5. Action-Based Update Pattern using affectedKeys()
+      allow update: if isSignedIn() && 
+                       isValidId(trackId) && 
+                       isOwner(existing().userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().id == existing().id &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt == request.time &&
+                       isValidSavedTrack(incoming()) && (
+                         // Action: Save changes/updates to track configurations
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'mode', 'selectedVoice', 'selectedEmotion', 'speed', 'pitch', 
+                           'paragraphText', 'paragraphPauseMs', 'studioPreset', 'dialogueTopic', 
+                           'dialogueSpeakers', 'dialogueLines', 'selectedSoundscapeId', 'musicVolume', 
+                           'updatedAt'
+                         ])
+                       );
+                       
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+  }
+}

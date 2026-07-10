@@ -1,0 +1,6 @@
+{
+  "name": "Text to Speech Studio",
+  "description": "Professional multilingual Text-to-Speech application with Nilar, Thiha, and customizable emotion-driven sound design presets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

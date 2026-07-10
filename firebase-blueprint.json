@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "SavedTrack": {
+      "title": "SavedTrack",
+      "description": "A saved TTS paragraph or dialogue script with specific voice profiles, speeds, pitches, soundscapes, and EQ presets",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier of the track",
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this saved track",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "description": "Custom title provided by the user to identify this script",
+          "maxLength": 100
+        },
+        "mode": {
+          "type": "string",
+          "description": "The mode of the track (either paragraph or dialogue)",
+          "enum": ["paragraph", "dialogue"]
+        },
+        "selectedVoice": {
+          "type": "string",
+          "description": "The voice character selected in paragraph mode",
+          "maxLength": 50
+        },
+        "selectedEmotion": {
+          "type": "string",
+          "description": "The emotion preset selected in paragraph mode",
+          "enum": ["happy", "sad", "angry", "missing"]
+        },
+        "speed": {
+          "type": "number",
+          "description": "The speed percentage offset in paragraph mode"
+        },
+        "pitch": {
+          "type": "number",
+          "description": "The pitch Hz offset in paragraph mode"
+        },
+        "paragraphText": {
+          "type": "string",
+          "description": "The script text for paragraph mode",
+          "maxLength": 5000
+        },
+        "paragraphPauseMs": {
+          "type": "number",
+          "description": "The pause duration in milliseconds between sentences"
+        },
+        "studioPreset": {
+          "type": "string",
+          "description": "The Web Audio EQ preset name applied",
+          "maxLength": 50
+        },
+        "dialogueTopic": {
+          "type": "string",
+          "description": "The topic of the generated dialogue",
+          "maxLength": 200
+        },
+        "dialogueSpeakers": {
+          "type": "array",
+          "description": "The voice characters involved in the dialogue"
+        },
+        "dialogueLines": {
+          "type": "array",
+          "description": "The dialogue script lines"
+        },
+        "selectedSoundscapeId": {
+          "type": "string",
+          "description": "The selected background ambient soundscape ID",
+          "maxLength": 50
+        },
+        "musicVolume": {
+          "type": "number",
+          "description": "The volume of the ambient soundscape"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the track was saved"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the track was last updated"
+        }
+      },
+      "required": ["id", "userId", "title", "mode", "selectedSoundscapeId", "musicVolume"]
+    }
+  },
+  "firestore": {
+    "saved_tracks/{trackId}": {
+      "schema": "SavedTrack",
+      "description": "A collection containing saved Text-to-Speech paragraphs and dialogues"
+    }
+  }
+}
